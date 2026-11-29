@@ -57,6 +57,7 @@
       'Lido': '#b3e8c0',
       'Pausado': '#dac4ff'
     };
+
     return cores[status] || '#08bdf0';
   }
 
@@ -65,12 +66,15 @@
     erroTraducao = false;
 
     if (!texto) return;
+
     traduzindo = true;
 
     try {
       const resposta = await fetch('/api/traduzir', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json'
+        },
         body: JSON.stringify({
           texto: texto.slice(0, 4500)
         })
@@ -81,6 +85,7 @@
       }
 
       const dados = await resposta.json();
+
       sinopseTraduzida = dados.traducao || '';
     } catch {
       erroTraducao = true;
@@ -90,10 +95,15 @@
   }
 
   function identificarObraExterna(obraAtual) {
-    const endereco = String(obraAtual?.api_url || '');
+    const endereco = String(
+      obraAtual?.api_url || ''
+    );
 
     if (obraAtual?.tipo_obra === 'HQ') {
-      const encontrado = endereco.match(/4050-(\d+)/);
+      const encontrado = endereco.match(
+        /4050-(\d+)/
+      );
+
       return encontrado ? encontrado[1] : null;
     }
 
@@ -104,7 +114,7 @@
     return encontrado ? encontrado[1] : null;
   }
 
-  // Padronização da nomenclatura exibida na interface.
+  // Quantidade de volumes da obra.
   const etiquetaQuantidade = 'Volumes';
 
   let quantidadeExibida = $derived(
@@ -116,11 +126,16 @@
     )
   );
 
-  // Mangás: mês/ano. HQs: ano.
+  // Mangás: mês/ano.
+  // HQs: ano.
   let dataPublicacao = $derived.by(() => {
-    if (!obra?.data_publicacao) return null;
+    if (!obra?.data_publicacao) {
+      return null;
+    }
 
-    const [ano, mes] = String(obra.data_publicacao)
+    const [ano, mes] = String(
+      obra.data_publicacao
+    )
       .slice(0, 7)
       .split('-');
 
@@ -129,10 +144,21 @@
       : `${mes}/${ano}`;
   });
 
-  // Notas armazenadas de 1 a 10; exibidas de 0 a 5.
+  /*
+    AVALIAÇÕES DE 1 A 5 ESTRELAS
+
+    O backend já retorna a média
+    na escala de 1 a 5.
+
+    Não multiplicamos nem dividimos
+    a nota por 2.
+  */
   let nota = $derived(
     typeof obra?.media_notas === 'number'
-      ? obra.media_notas / 2
+      ? Math.max(
+          0,
+          Math.min(5, obra.media_notas)
+        )
       : null
   );
 
@@ -140,7 +166,10 @@
     quantidadeExterna = null;
     observacaoQuantidade = '';
 
-    const idExterno = identificarObraExterna(obraAtual);
+    const idExterno = identificarObraExterna(
+      obraAtual
+    );
+
     if (!idExterno) return;
 
     carregandoQuantidade = true;
@@ -156,7 +185,9 @@
       );
 
       if (!resposta.ok) {
-        throw new Error('Consulta indisponível.');
+        throw new Error(
+          'Consulta indisponível.'
+        );
       }
 
       quantidadeExterna = await resposta.json();
@@ -233,20 +264,33 @@
   }
 
   async function adicionar() {
-    if (!obra || processando || naEstante) return;
+    if (
+      !obra ||
+      processando ||
+      naEstante
+    ) {
+      return;
+    }
 
     processando = true;
     erro = '';
     aviso = '';
 
     try {
-      const registro = await requisicao('/estante', {
-        metodo: 'POST',
-        dados: { obras_id: obra.id }
-      });
+      const registro = await requisicao(
+        '/estante',
+        {
+          metodo: 'POST',
+          dados: {
+            obras_id: obra.id
+          }
+        }
+      );
 
       naEstante = true;
-      statusLeitura = registro?.status || 'Quero Ler';
+
+      statusLeitura =
+        registro?.status || 'Quero Ler';
 
       try {
         await verificarEstante();
@@ -256,7 +300,11 @@
 
       aviso = 'Obra adicionada à sua estante!';
     } catch (falha) {
-      if (falha.message.toLowerCase().includes('já está')) {
+      if (
+        falha.message
+          .toLowerCase()
+          .includes('já está')
+      ) {
         try {
           await verificarEstante();
         } catch {
@@ -278,7 +326,9 @@
 
 <main class="detalhes-pagina">
   <div class="trilha-navegacao">
-    <a href="/catalogo">← CATÁLOGO</a>
+    <a href="/catalogo">
+      ← CATÁLOGO
+    </a>
 
     {#if obra}
       <span>/ {obra.titulo}</span>
@@ -286,7 +336,10 @@
   </div>
 
   {#if carregando}
-    <div class="estado-detalhes" role="status">
+    <div
+      class="estado-detalhes"
+      role="status"
+    >
       CARREGANDO INFORMAÇÕES DA OBRA...
     </div>
 
@@ -299,26 +352,41 @@
         das obras e organizar sua estante.
       </p>
 
-      <a class="botao-comic azul" href="/login">
+      <a
+        class="botao-comic azul"
+        href="/login"
+      >
         FAZER LOGIN
       </a>
     </div>
 
   {:else if !obra}
-    <div class="estado-detalhes" role="alert">
+    <div
+      class="estado-detalhes"
+      role="alert"
+    >
       <h1>OBRA NÃO ENCONTRADA</h1>
 
       <p>
-        {erro || 'Não foi possível carregar esta obra.'}
+        {erro ||
+          'Não foi possível carregar esta obra.'}
       </p>
 
-      <a class="botao-comic azul" href="/catalogo">
+      <a
+        class="botao-comic azul"
+        href="/catalogo"
+      >
         VOLTAR AO CATÁLOGO
       </a>
     </div>
 
   {:else}
-    <section class="ficha-obra" aria-labelledby="nome-obra">
+    <!-- INFORMAÇÕES PRINCIPAIS DA OBRA -->
+
+    <section
+      class="ficha-obra"
+      aria-labelledby="nome-obra"
+    >
       <div class="coluna-capa">
         <div class="moldura-capa">
           {#if obra.capa_url}
@@ -333,8 +401,13 @@
           {/if}
         </div>
 
+        <!-- AÇÕES DA ESTANTE -->
+
         {#if naEstante}
-          <span class="botao-comic adicionado" role="status">
+          <span
+            class="botao-comic adicionado"
+            role="status"
+          >
             ✓ ADICIONADO À ESTANTE
           </span>
 
@@ -362,32 +435,48 @@
         {/if}
       </div>
 
+      <!-- DETALHES DA OBRA -->
+
       <div class="informacoes-obra">
         <p class="linha-categoria">
-          ✦ {obra.tipo_obra === 'HQ' ? 'HQ' : 'MANGÁ'}
+          ✦ {obra.tipo_obra === 'HQ'
+            ? 'HQ'
+            : 'MANGÁ'}
 
           {obra.editora
             ? `· ${obra.editora.toUpperCase()}`
             : ''}
 
-          {dataPublicacao ? `· ${dataPublicacao}` : ''}
+          {dataPublicacao
+            ? `· ${dataPublicacao}`
+            : ''}
         </p>
 
-        <h1 id="nome-obra">{obra.titulo}</h1>
+        <h1 id="nome-obra">
+          {obra.titulo}
+        </h1>
 
         <p class="subinformacao">
-          {obra.editora || 'Editora não informada'} ·
+          {obra.editora ||
+            'Editora não informada'} ·
 
           {#if quantidadeExibida !== null}
             {quantidadeExibida}
-            {quantidadeExibida === 1 ? 'volume' : 'volumes'}
+            {quantidadeExibida === 1
+              ? 'volume'
+              : 'volumes'}
           {:else}
             Quantidade não informada
           {/if}
         </p>
 
+        <!-- GÊNEROS -->
+
         {#if obra.generos?.length}
-          <div class="generos" aria-label="Gêneros da obra">
+          <div
+            class="generos"
+            aria-label="Gêneros da obra"
+          >
             {#each obra.generos as nome, indice (nome)}
               <span
                 class:genero-roxo={indice % 4 === 1}
@@ -400,15 +489,16 @@
           </div>
         {/if}
 
+        <!-- AVALIAÇÃO MÉDIA: 1 A 5 -->
+
         <div class="avaliacao-obra">
           {#if nota !== null}
             <span
               class="estrelas"
               aria-label={`Nota média ${nota} de 5`}
             >
-              {'★'.repeat(Math.round(nota))}{'☆'.repeat(
-                5 - Math.round(nota)
-              )}
+              {'★'.repeat(Math.round(nota))}
+              {'☆'.repeat(5 - Math.round(nota))}
             </span>
 
             <strong>
@@ -416,7 +506,10 @@
             </strong>
 
             <small>
-              / 5 · {obra.total_avaliacoes || 0} avaliações
+              / 5 · {obra.total_avaliacoes || 0}
+              {obra.total_avaliacoes === 1
+                ? 'avaliação'
+                : 'avaliações'}
             </small>
           {:else}
             <span class="sem-avaliacoes">
@@ -425,14 +518,21 @@
           {/if}
         </div>
 
+        <!-- INDICADORES -->
+
         <div class="indicadores">
           {#if naEstante}
             <div
               class="indicador indicador-status"
               style:background={corStatus(statusLeitura)}
             >
-              <strong>{statusLeitura || '—'}</strong>
-              <small>Status da leitura</small>
+              <strong>
+                {statusLeitura || '—'}
+              </strong>
+
+              <small>
+                Status da leitura
+              </small>
             </div>
           {/if}
 
@@ -442,13 +542,21 @@
                 ? '…'
                 : quantidadeExibida ?? '—'}
             </strong>
-            <small>{etiquetaQuantidade}</small>
+
+            <small>
+              {etiquetaQuantidade}
+            </small>
           </div>
 
           {#if obra.editora}
             <div class="indicador indicador-roxo">
-              <strong>{obra.editora}</strong>
-              <small>Editora</small>
+              <strong>
+                {obra.editora}
+              </strong>
+
+              <small>
+                Editora
+              </small>
             </div>
           {/if}
         </div>
@@ -472,38 +580,53 @@
       </div>
     </section>
 
+    <!-- MENSAGENS -->
+
     {#if aviso}
-      <p class="feedback sucesso" role="status">
+      <p
+        class="feedback sucesso"
+        role="status"
+      >
         {aviso}
       </p>
     {/if}
 
     {#if erro}
-      <p class="feedback falha" role="alert">
+      <p
+        class="feedback falha"
+        role="alert"
+      >
         {erro}
       </p>
     {/if}
+
+    <!-- SINOPSE -->
 
     <section class="painel-informativo">
       <h2>SINOPSE</h2>
 
       {#if traduzindo}
-        <p class="traducao-status" role="status">
-          Traduzindo a sinopse para português (Brasil)...
+        <p
+          class="traducao-status"
+          role="status"
+        >
+          Traduzindo a sinopse
+          para português (Brasil)...
         </p>
       {/if}
 
       {#if erroTraducao}
         <p class="traducao-status">
-          A tradução está indisponível no momento.
-          Exibindo o texto original.
+          A tradução está indisponível
+          no momento. Exibindo o texto original.
         </p>
 
         <button
           class="tentar-traduzir"
           type="button"
           disabled={traduzindo}
-          onclick={() => traduzirSinopse(obra.sinopse)}
+          onclick={() =>
+            traduzirSinopse(obra.sinopse)}
         >
           TENTAR TRADUÇÃO NOVAMENTE
         </button>
@@ -516,7 +639,12 @@
       </p>
     </section>
 
-    <Resenhas obraId={obra.id} {naEstante} />
+    <!-- RESENHAS DA COMUNIDADE -->
+
+    <Resenhas
+      obraId={obra.id}
+      {naEstante}
+    />
   {/if}
 </main>
 
@@ -605,6 +733,8 @@
     font: 22px 'Bangers', Impact, sans-serif;
   }
 
+  /* BOTÕES */
+
   .botao-comic {
     display: inline-flex;
     align-items: center;
@@ -647,6 +777,8 @@
     text-align: center;
   }
 
+  /* INFORMAÇÕES */
+
   .informacoes-obra {
     min-width: 0;
     padding-top: 1px;
@@ -682,6 +814,8 @@
     margin: 0;
   }
 
+  /* GÊNEROS */
+
   .generos {
     display: flex;
     flex-wrap: wrap;
@@ -713,6 +847,8 @@
     color: #21172c;
   }
 
+  /* AVALIAÇÕES */
+
   .avaliacao-obra {
     display: flex;
     flex-wrap: wrap;
@@ -740,6 +876,8 @@
     color: #918495;
     font-size: 17px;
   }
+
+  /* INDICADORES */
 
   .indicadores {
     display: flex;
@@ -785,6 +923,8 @@
     color: white;
   }
 
+  /* QUANTIDADE E FONTE */
+
   .aviso-quantidade {
     color: #75647d;
     font-size: 12px;
@@ -798,6 +938,8 @@
     margin-top: 24px;
     text-decoration: underline;
   }
+
+  /* SINOPSE */
 
   .painel-informativo {
     padding: 20px 22px;
@@ -838,6 +980,8 @@
     margin-bottom: 12px;
   }
 
+  /* MENSAGENS */
+
   .feedback {
     margin: 25px 0 -10px;
     border: 2px solid;
@@ -855,6 +999,8 @@
     border-color: #fb4269;
   }
 
+  /* CARREGAMENTO E ERROS */
+
   .estado-detalhes {
     padding: 40px 28px;
     text-align: center;
@@ -869,6 +1015,8 @@
     margin: 15px auto 26px;
     max-width: 500px;
   }
+
+  /* RESPONSIVIDADE */
 
   @media (max-width: 680px) {
     .detalhes-pagina {

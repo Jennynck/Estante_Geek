@@ -50,10 +50,10 @@
   let naoLidos = $derived(total - lidos);
   let progresso = $derived(total ? Math.round((lidos / total) * 100) : 0);
 
-  // HQ é dividida em edições; mangá, em volumes.
-  let rotulo = $derived(ehHQ ? 'ED.' : 'VOL.');
-  let textoLidos = $derived(ehHQ ? 'edições lidas' : 'volumes lidos');
-  let titulosSecao = $derived(ehHQ ? 'EDIÇÕES DA SÉRIE' : 'VOLUMES DA SÉRIE');
+  // Todos os tipos de obra usam a nomenclatura de volumes.
+  let rotulo = $derived('VOL.');
+  let textoLidos = $derived('volumes lidos');
+  let titulosSecao = $derived('VOLUMES DA OBRA');
 
   async function carregar() {
     autenticado = Boolean(obterToken());

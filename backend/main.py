@@ -242,12 +242,6 @@ def removerTermo(termos_id: int, admin: Usuario = Depends(administradorLogado),
 
 # ---------- Administrador: moderação de resenhas ----------
 @app.get("/admin/resenhas", response_model=list[ResenhaModeracao])
-<<<<<<< HEAD
-def listarResenhasAdmin(busca: str | None = None, obras_id: int | None = None,
-                        usuarios_id: int | None = None, pagina: int = 1, limite: int = 20,
-                        admin: Usuario = Depends(administradorLogado), db: Session = Depends(get_db)):
-    return AdminService.listarResenhas(db, busca, obras_id, usuarios_id, pagina, limite)
-=======
 def listarResenhasAdmin(response: Response, busca: str | None = None, obras_id: int | None = None,
                         usuarios_id: int | None = None,
                         situacao: Literal["todas", "publicadas", "bloqueadas"] = "todas",
@@ -256,7 +250,6 @@ def listarResenhasAdmin(response: Response, busca: str | None = None, obras_id: 
     resenhas, total = AdminService.listarResenhas(db, busca, obras_id, usuarios_id, situacao, pagina, limite)
     response.headers["X-Total-Count"] = str(total)
     return resenhas
->>>>>>> b542056b0d34c9d749ddb8d321367a341ed132c8
 
 @app.patch("/admin/resenhas/{resenhas_id}", response_model=ResenhaModeracao)
 def bloquearResenhaAdmin(resenhas_id: int, dados: ResenhaBloqueio,

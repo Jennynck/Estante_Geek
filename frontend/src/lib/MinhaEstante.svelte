@@ -128,7 +128,9 @@
   }
 
   function solicitarRemocao(obra) {
-    if (salvandoId !== null || removendoId !== null) return;
+    if (salvandoId !== null || removendoId !== null) {
+      return;
+    }
 
     obraParaRemover = obra;
   }
@@ -169,7 +171,8 @@
       }
     } catch (falha) {
       erro =
-        falha.message || 'Não foi possível carregar a estante.';
+        falha.message ||
+        'Não foi possível carregar a estante.';
     } finally {
       carregando = false;
     }
@@ -213,7 +216,8 @@
         }
       );
 
-      const statusSalvo = atualizado?.status || novoStatus;
+      const statusSalvo =
+        atualizado?.status || novoStatus;
 
       itens = itens.map((registro) =>
         registro.obra.id === obraId
@@ -245,7 +249,9 @@
   }
 
   async function remover(obra) {
-    if (salvandoId !== null || removendoId !== null) return;
+    if (salvandoId !== null || removendoId !== null) {
+      return;
+    }
 
     removendoId = obra.id;
     erro = '';
@@ -308,12 +314,18 @@
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <span aria-hidden="true">{rede.icone}</span>
+                  <span aria-hidden="true">
+                    {rede.icone}
+                  </span>
+
                   {rede.texto}
                 </a>
               {:else}
                 <span class={`rede ${rede.chave}`}>
-                  <span aria-hidden="true">{rede.icone}</span>
+                  <span aria-hidden="true">
+                    {rede.icone}
+                  </span>
+
                   {rede.texto}
                 </span>
               {/if}
@@ -333,10 +345,14 @@
   <h1>MINHA ESTANTE</h1>
 
   <p class="descricao">
-    Organize seus mangás e HQs com um status de leitura por obra.
+    Organize seus mangás e HQs com um status
+    de leitura por obra.
   </p>
 
-  <div class="filtros-estante" aria-label="Filtrar por status">
+  <div
+    class="filtros-estante"
+    aria-label="Filtrar por status"
+  >
     {#each filtros as opcao (opcao)}
       <button
         type="button"
@@ -344,7 +360,9 @@
         onclick={() => filtro = opcao}
       >
         {opcao.toUpperCase()}
-        <span class="contador">{quantidade(opcao)}</span>
+        <span class="contador">
+          {quantidade(opcao)}
+        </span>
       </button>
     {/each}
   </div>
@@ -379,7 +397,10 @@
     <div class="estado-vazio">
       <p>Nenhuma obra encontrada neste filtro.</p>
 
-      <a class="botao-catalogo" href="/catalogo">
+      <a
+        class="botao-catalogo"
+        href="/catalogo"
+      >
         EXPLORAR CATÁLOGO →
       </a>
     </div>
@@ -422,7 +443,9 @@
               class="tipo-obra"
               class:hq={item.obra.tipo_obra === 'HQ'}
             >
-              {item.obra.tipo_obra === 'HQ' ? 'HQ' : 'MANGÁ'}
+              {item.obra.tipo_obra === 'HQ'
+                ? 'HQ'
+                : 'MANGÁ'}
             </span>
           </a>
 
@@ -430,19 +453,23 @@
             <h3>{item.obra.titulo}</h3>
 
             <p class="editora">
-              {item.obra.editora || 'Editora não informada'}
+              {item.obra.editora ||
+                'Editora não informada'}
             </p>
 
             <div class="progresso">
               <div class="progresso-linha">
                 <span>PROGRESSO</span>
+
                 <strong>
                   {Math.round(porcentagem(item))}%
                 </strong>
               </div>
 
               <div class="trilha">
-                <div style:width={`${porcentagem(item)}%`}></div>
+                <div
+                  style:width={`${porcentagem(item)}%`}
+                ></div>
               </div>
 
               <small>
@@ -464,15 +491,20 @@
                 class:lido={item.status === 'Lido'}
                 class:pausado={item.status === 'Pausado'}
                 value={item.status}
-                disabled={salvandoId !== null || removendoId !== null}
-                onchange={(evento) => alterarEtiqueta(item, evento)}
+                disabled={
+                  salvandoId !== null ||
+                  removendoId !== null
+                }
+                onchange={(evento) =>
+                  alterarEtiqueta(item, evento)}
               >
                 {#each etiquetas as etiqueta (etiqueta)}
                   <option
                     value={etiqueta}
                     disabled={!podeAlterar(item.status, etiqueta)}
                   >
-                    {etiqueta === 'Lendo' && item.status === 'Lido'
+                    {etiqueta === 'Lendo' &&
+                    item.status === 'Lido'
                       ? 'LENDO — RELEITURA'
                       : nomeDaEtiqueta(etiqueta)}
                   </option>
@@ -493,6 +525,10 @@
             </div>
 
             <div class="acoes-cartao">
+              <!--
+                CHECKLIST SEMPRE ROXO,
+                INDEPENDENTEMENTE DO STATUS.
+              -->
               <a
                 class="botao-checklist"
                 href={`/obra/${item.obra.id}/checklist`}
@@ -510,8 +546,12 @@
               <button
                 class="remover"
                 type="button"
-                disabled={removendoId !== null || salvandoId !== null}
-                onclick={() => solicitarRemocao(item.obra)}
+                disabled={
+                  removendoId !== null ||
+                  salvandoId !== null
+                }
+                onclick={() =>
+                  solicitarRemocao(item.obra)}
               >
                 {removendoId === item.obra.id
                   ? 'REMOVENDO...'
@@ -637,9 +677,17 @@
     overflow-wrap: anywhere;
   }
 
-  .rede.instagram { background: #ff416b; }
-  .rede.discord { background: #6652ed; }
-  .rede.x { background: #292033; }
+  .rede.instagram {
+    background: #ff416b;
+  }
+
+  .rede.discord {
+    background: #6652ed;
+  }
+
+  .rede.x {
+    background: #292033;
+  }
 
   a.rede:hover {
     transform: translateY(-1px);
@@ -695,7 +743,6 @@
     font: 12px Arial, sans-serif;
   }
 
-  /* Cards alinhados em linhas com altura padronizada. */
   .grade-estante {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -854,7 +901,7 @@
   .trilha div {
     height: 100%;
     background: var(--cor);
-    transition: width 0.3s;
+    transition: width .3s;
   }
 
   .progresso small {
@@ -906,7 +953,7 @@
   }
 
   .seletor-status:disabled {
-    opacity: 0.65;
+    opacity: .65;
     cursor: wait;
   }
 
@@ -917,7 +964,6 @@
     color: #766882;
   }
 
-  /* Botões presos ao final dos cards. */
   .acoes-cartao {
     display: flex;
     flex-direction: column;
@@ -926,23 +972,38 @@
     padding-top: 8px;
   }
 
+  /*
+    PADRONIZAÇÃO SOLICITADA:
+    O CHECKLIST É SEMPRE ROXO,
+    SEM DEPENDER DO STATUS DA OBRA.
+  */
   .botao-checklist {
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 42px;
     padding: 9px 6px;
-    background: var(--cor);
-    color: var(--cor-texto);
+
+    background: #823cf2;
+    color: #ffffff;
+
     border: 3px solid #292033;
     border-radius: 8px;
     box-shadow: 3px 4px #292033;
+
     font: 17px 'Bangers', Impact, sans-serif;
     text-align: center;
+    text-decoration: none;
   }
 
   .botao-checklist:hover {
+    background: #7130de;
     transform: translateY(-1px);
+  }
+
+  .botao-checklist:focus-visible {
+    outline: 3px solid #ffda0d;
+    outline-offset: 3px;
   }
 
   .ver-detalhes {
@@ -1012,7 +1073,7 @@
     display: grid;
     place-items: center;
     padding: 20px;
-    background: rgba(39, 28, 48, 0.6);
+    background: rgba(39, 28, 48, .6);
   }
 
   .janela-remocao {
@@ -1022,7 +1083,7 @@
     border: 3px solid #292033;
     border-top: 10px solid #823cf2;
     border-radius: 13px;
-    box-shadow: 6px 7px 0 #292033;
+    box-shadow: 6px 7px #292033;
   }
 
   .janela-remocao h2 {
@@ -1051,6 +1112,7 @@
     box-shadow: 3px 4px #292033;
     background: #fff9f2;
     font: 18px 'Bangers', Impact, sans-serif;
+    cursor: pointer;
   }
 
   .acoes-remocao .confirmar {
