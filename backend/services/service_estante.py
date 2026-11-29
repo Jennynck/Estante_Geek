@@ -56,9 +56,9 @@ class EstanteService:
     @staticmethod
     def listarDeOutro(db: Session, logado_id: int, usuarios_id: int) -> list[UsuarioObraResponse]:
         # Busca só as colunas necessárias, sem carregar a foto
-        dono = db.execute(select(Usuario.id, Usuario.perfil_publico)
+        dono = db.execute(select(Usuario.id, Usuario.perfil_publico, Usuario.usuario_bloqueado)
                           .where(Usuario.id == usuarios_id)).first()
-        if not dono:
+        if not dono or dono.usuario_bloqueado:
             raise HTTPException(404, "Usuário não encontrado")
         if not dono.perfil_publico and dono.id != logado_id:
             raise HTTPException(403, "Este perfil é privado. Você só pode ver as obras em comum")

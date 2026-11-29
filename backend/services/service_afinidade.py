@@ -11,7 +11,9 @@ class AfinidadeService:
     # Funciona mesmo com o perfil do outro privado: só mostra obras que o próprio usuário já tem
     @staticmethod
     def obrasEmComum(db: Session, logado_id: int, usuarios_id: int) -> list[ObraCatalogo]:
-        if not db.get(Usuario, usuarios_id):
+        usuario = db.get(Usuario, usuarios_id)
+        
+        if not usuario or usuario.usuario_bloqueado:
             raise HTTPException(404, "Usuário não encontrado")
         if usuarios_id == logado_id:
             raise HTTPException(400, "Escolha outro usuário para comparar as estantes")
@@ -45,7 +47,7 @@ class AfinidadeService:
                    Usuario.instagram, Usuario.discord, Usuario.x, Obra.titulo)
             .join(UsuarioObra, UsuarioObra.usuarios_id == Usuario.id)
             .join(Obra, Obra.id == UsuarioObra.obras_id)
-            .where(Usuario.id != logado_id, UsuarioObra.obras_id.in_(minhas))
+            .where( Usuario.id != logado_id, Usuario.usuario_bloqueado.is_(False), UsuarioObra.obras_id.in_(minhas))
             .order_by(Obra.titulo)).all()
 
         leitores: dict[int, LeitorAfinidade] = {}
