@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy import func, select, or_
 from sqlalchemy.orm import Session, joinedload, selectinload
-from models import Editora, Genero, Obra, UsuarioObra, Volume
+from models import Editora, Genero, Obra, Usuario, UsuarioObra, Volume
 from models.base import TipoObra
 from schemas.obra import ObraCatalogo, ObraDetalhe
 from schemas.obra_api import ObraAPI
@@ -39,9 +39,11 @@ class CatalogoService:
         if not db.get(Obra, obras_id):
             raise HTTPException(404, "Obra não encontrada")
         registros = db.scalars(
-            select(UsuarioObra).options(joinedload(UsuarioObra.usuario))
+            select(UsuarioObra)
+            .options(joinedload(UsuarioObra.usuario))
+            .join(UsuarioObra.usuario)
             .where(UsuarioObra.obras_id == obras_id, UsuarioObra.nota.is_not(None),
-                   UsuarioObra.resenha_bloqueada.is_(False))
+                   UsuarioObra.resenha_bloqueada.is_(False), Usuario.usuario_bloqueado.is_(False))
             .order_by(UsuarioObra.data_publicacao.desc(), UsuarioObra.id.desc())).all()
         media = round(sum(r.nota for r in registros) / len(registros), 1) if registros else None
         return ResenhasObra(media_notas=media, total_avaliacoes=len(registros),
@@ -150,8 +152,9 @@ class CatalogoService:
             .group_by(Volume.obras_id)).all())
         medias = {linha[0]: (linha[1], linha[2]) for linha in db.execute(
             select(UsuarioObra.obras_id, func.avg(UsuarioObra.nota), func.count(UsuarioObra.nota))
+            .join(UsuarioObra.usuario)
             .where(UsuarioObra.obras_id.in_(ids), UsuarioObra.nota.is_not(None),
-                   UsuarioObra.resenha_bloqueada.is_(False))
+                   UsuarioObra.resenha_bloqueada.is_(False), Usuario.usuario_bloqueado.is_(False))
             .group_by(UsuarioObra.obras_id)).all()}
 
         catalogo = []

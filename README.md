@@ -133,11 +133,16 @@ De forma geral, a aplicação é composta por:
    MAILTRAP_PORT=2525
    MAILTRAP_USER=seu_usuario_mailtrap
    MAILTRAP_PASSWORD=sua_senha_mailtrap
-   MAIL_FROM=Estante Geek <nao-responda@estantegeek.local>
+   MAIL_FROM=Estante Geek <nao-responda@estantegeek.com>
 
    # Endereços da aplicação
    FRONTEND_URL=http://localhost:5173
    VITE_API_URL=http://localhost:8000
+
+   # Administrador inicial
+   ADMIN_EMAIL=admin@estantegeek.com
+   ADMIN_SENHA=coloque-uma-senha-forte
+   ADMIN_NOME_PERFIL=Administrador
    ```
 
 ---
