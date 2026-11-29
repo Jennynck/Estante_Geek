@@ -36,6 +36,10 @@
     minhaResenha?.nota != null
   );
 
+  let jaAvaliou = $derived(
+    minhaResenha?.nota != null && !minhaBloqueada
+  );
+
   let resenhasPublicas = $derived(
     resenhas.filter((resenha) => {
       if (resenha.resenha_bloqueada) return false;
@@ -89,8 +93,13 @@
       : String(valor);
   }
 
+  // Backend atualizado: notas de 1 a 5.
+  // Não multiplicar nem dividir por 2.
   function notaEmEstrelas(nota) {
-    return Number(nota || 0) / 2;
+    return Math.max(
+      0,
+      Math.min(5, Number(nota) || 0)
+    );
   }
 
   function textoNota(nota) {
@@ -111,7 +120,9 @@
         : [];
 
       total = dados?.total_avaliacoes ??
-        resenhas.filter((r) => !r.resenha_bloqueada).length;
+        resenhas.filter(
+          (r) => !r.resenha_bloqueada
+        ).length;
     } catch (falha) {
       erroLista = falha.message;
     } finally {
@@ -145,13 +156,18 @@
   }
 
   async function abrir() {
-    if (!naEstante || enviando || verificandoMinhaResenha) {
+    if (
+      !naEstante ||
+      enviando ||
+      verificandoMinhaResenha
+    ) {
       return;
     }
 
     erroForm = '';
     estrelas = 0;
     texto = '';
+    sobre = 0;
 
     try {
       const itens = await requisicao('/estante');
@@ -167,13 +183,17 @@
 
       if (meu?.resenha_bloqueada) {
         mostrarErro(
-          'Sua resenha foi bloqueada por infringir as diretrizes da comunidade. Exclua a resenha bloqueada antes de publicar outra.'
+          'Sua resenha foi bloqueada por infringir as diretrizes da comunidade. Para publicar uma nova resenha, exclua primeiro a avaliação bloqueada.'
         );
         return;
       }
 
+      // Edição: recupera nota e comentário existentes.
       if (meu?.nota != null) {
-        estrelas = Math.round(Number(meu.nota) / 2);
+        estrelas = Math.round(
+          notaEmEstrelas(meu.nota)
+        );
+
         texto = meu.resenha || '';
       }
     } catch (falha) {
@@ -187,11 +207,20 @@
   function fechar() {
     if (!enviando) {
       aberto = false;
+      sobre = 0;
     }
   }
 
   async function publicar() {
-    if (!estrelas || enviando || minhaBloqueada) return;
+    if (
+      !estrelas ||
+      enviando ||
+      minhaBloqueada
+    ) {
+      return;
+    }
+
+    const eraEdicao = jaAvaliou;
 
     enviando = true;
     erroForm = '';
@@ -202,14 +231,19 @@
         {
           metodo: 'PUT',
           dados: {
-            nota: estrelas * 2,
+            nota: estrelas,
             resenha: texto.trim() || null
           }
         }
       );
 
       aberto = false;
-      notificar('Sua resenha foi publicada com sucesso!');
+
+      notificar(
+        eraEdicao
+          ? 'Sua resenha foi atualizada com sucesso!'
+          : 'Sua resenha foi publicada com sucesso!'
+      );
 
       await Promise.all([
         carregar(),
@@ -290,12 +324,20 @@
 
 <svelte:window onkeydown={aoPressionarTecla} />
 
-<section class="resenhas" aria-labelledby="titulo-resenhas">
+<section
+  class="resenhas"
+  aria-labelledby="titulo-resenhas"
+>
   <div class="cabecalho-secao">
-    <h2 id="titulo-resenhas">RESENHAS DA COMUNIDADE</h2>
+    <h2 id="titulo-resenhas">
+      RESENHAS DA COMUNIDADE
+    </h2>
+
     <span class="linha"></span>
+
     <span class="contagem">
-      {total} {total === 1 ? 'AVALIAÇÃO' : 'AVALIAÇÕES'}
+      {total}
+      {total === 1 ? 'AVALIAÇÃO' : 'AVALIAÇÕES'}
     </span>
   </div>
 
@@ -305,25 +347,33 @@
     </p>
   {/if}
 
+  <!-- RESENHA BLOQUEADA DO PRÓPRIO AUTOR -->
+
   {#if minhaBloqueada}
-    <section class="resenha-bloqueada" aria-label="Sua resenha bloqueada">
+    <section
+      class="resenha-bloqueada"
+      aria-label="Sua resenha bloqueada"
+    >
       <div class="cabecalho-bloqueio">
         <h3>SUA RESENHA FOI BLOQUEADA</h3>
-        <span class="etiqueta-bloqueio">VISÍVEL SOMENTE PARA VOCÊ</span>
       </div>
 
       <p class="motivo">
-        Sua resenha foi bloqueada por infringir as diretrizes
-        da comunidade. Ela não está visível para os demais
-        leitores e não pode ser editada.
+        Sua resenha foi bloqueada por infringir as
+        diretrizes da comunidade. Para publicar uma
+        nova resenha, exclua primeiro a avaliação bloqueada.
       </p>
 
       <div class="minha-avaliacao">
         <strong>MINHA AVALIAÇÃO</strong>
 
         <span class="estrelas">
-          {'★'.repeat(Math.round(notaEmEstrelas(minhaResenha.nota)))}
-          {'☆'.repeat(5 - Math.round(notaEmEstrelas(minhaResenha.nota)))}
+          {'★'.repeat(
+            Math.round(notaEmEstrelas(minhaResenha.nota))
+          )}
+          {'☆'.repeat(
+            5 - Math.round(notaEmEstrelas(minhaResenha.nota))
+          )}
         </span>
 
         <span class="nota">
@@ -332,17 +382,13 @@
       </div>
 
       <p class="texto-bloqueado">
-        {minhaResenha.resenha || 'Avaliação sem comentário.'}
+        {minhaResenha.resenha ||
+          'Avaliação sem comentário.'}
       </p>
 
       <p class="data-bloqueada">
         Resenha publicada em:
         {formatarData(minhaResenha.data_publicacao)}
-      </p>
-
-      <p class="orientacao-bloqueio">
-        Para publicar uma nova resenha, exclua primeiro
-        a avaliação bloqueada.
       </p>
 
       <button
@@ -356,8 +402,12 @@
     </section>
   {/if}
 
+  <!-- RESENHAS PÚBLICAS -->
+
   {#if carregando}
-    <p class="vazio" role="status">Carregando resenhas...</p>
+    <p class="vazio" role="status">
+      Carregando resenhas...
+    </p>
 
   {:else if erroLista}
     <p class="aviso falha" role="alert">
@@ -366,7 +416,8 @@
 
   {:else if resenhasPublicas.length === 0 && !minhaBloqueada}
     <p class="vazio">
-      Ainda não há resenhas para esta obra. Seja o primeiro!
+      Ainda não há resenhas para esta obra.
+      Seja o primeiro!
     </p>
 
   {:else if resenhasPublicas.length > 0}
@@ -392,8 +443,12 @@
                 class="estrelas"
                 aria-label={`Nota ${textoNota(resenha.nota)} de 5`}
               >
-                {'★'.repeat(Math.round(notaEmEstrelas(resenha.nota)))}
-                {'☆'.repeat(5 - Math.round(notaEmEstrelas(resenha.nota)))}
+                {'★'.repeat(
+                  Math.round(notaEmEstrelas(resenha.nota))
+                )}
+                {'☆'.repeat(
+                  5 - Math.round(notaEmEstrelas(resenha.nota))
+                )}
               </span>
 
               <span class="nota">
@@ -419,24 +474,25 @@
     </ul>
   {/if}
 
+  <!-- BOTÃO ESCREVER / EDITAR RESENHA -->
+
   <div class="acao">
-    {#if minhaBloqueada}
-      <p class="dica-bloqueio">
-        A edição de uma resenha bloqueada não é permitida.
-      </p>
-    {:else}
+    {#if !minhaBloqueada}
       <button
         class="botao-escrever"
         type="button"
         disabled={!naEstante || verificandoMinhaResenha}
         onclick={abrir}
       >
-        ✎ ESCREVER RESENHA
+        ✎ {jaAvaliou
+          ? 'EDITAR RESENHA'
+          : 'ESCREVER RESENHA'}
       </button>
 
       {#if !naEstante}
         <p class="dica">
-          Adicione a obra à sua estante para escrever uma resenha.
+          Adicione a obra à sua estante para
+          escrever uma resenha.
         </p>
       {/if}
     {/if}
@@ -449,6 +505,8 @@
   </div>
 </section>
 
+<!-- MODAL PARA CRIAR OU EDITAR RESENHA -->
+
 {#if aberto}
   <div class="fundo">
     <section
@@ -458,12 +516,15 @@
       aria-labelledby="titulo-janela"
     >
       <h3 id="titulo-janela">
-        ESCREVER RESENHA
+        {jaAvaliou
+          ? 'EDITAR RESENHA'
+          : 'ESCREVER RESENHA'}
       </h3>
 
       <p class="explicacao">
-        Você pode registrar apenas uma avaliação por obra.
-        O envio atualizará sua resenha já existente.
+        {jaAvaliou
+          ? 'Altere sua nota ou comentário e salve as mudanças.'
+          : 'Escolha de 1 a 5 estrelas e escreva sua avaliação.'}
       </p>
 
       <div
@@ -477,7 +538,9 @@
             type="button"
             role="radio"
             aria-checked={estrelas === valor}
-            aria-label={`${valor} ${valor === 1 ? 'estrela' : 'estrelas'}`}
+            aria-label={`${valor} ${
+              valor === 1 ? 'estrela' : 'estrelas'
+            }`}
             class:ativa={valor <= (sobre || estrelas)}
             onmouseenter={() => sobre = valor}
             onclick={() => estrelas = valor}
@@ -500,7 +563,8 @@
       </p>
 
       <p class="aviso-termos">
-        Resenhas com termos inadequados não poderão ser publicadas.
+        Resenhas com termos inadequados
+        não poderão ser publicadas.
       </p>
 
       {#if erroForm}
@@ -525,12 +589,18 @@
           disabled={!estrelas || enviando}
           onclick={publicar}
         >
-          {enviando ? 'PUBLICANDO...' : '✦ PUBLICAR ✦'}
+          {enviando
+            ? 'SALVANDO...'
+            : jaAvaliou
+              ? '✦ SALVAR ALTERAÇÕES ✦'
+              : '✦ PUBLICAR ✦'}
         </button>
       </div>
     </section>
   </div>
 {/if}
+
+<!-- CONFIRMAÇÃO DE EXCLUSÃO DE RESENHA BLOQUEADA -->
 
 {#if modalExclusao}
   <div class="fundo">
@@ -545,7 +615,10 @@
         EXCLUIR RESENHA?
       </h3>
 
-      <p id="texto-exclusao" class="explicacao">
+      <p
+        id="texto-exclusao"
+        class="explicacao"
+      >
         Sua avaliação bloqueada será excluída.
         Depois você poderá escrever uma nova.
       </p>
@@ -588,8 +661,7 @@
 
   h2, h3, .autor, .nota, .contagem,
   .botao-escrever, .cancelar, .publicar,
-  .botao-excluir, .etiqueta-bloqueio,
-  .minha-avaliacao strong {
+  .botao-excluir, .minha-avaliacao strong {
     font-family: 'Bangers', Impact, sans-serif;
   }
 
@@ -781,16 +853,7 @@
     margin: 0;
   }
 
-  .etiqueta-bloqueio {
-    border: 2px solid #292033;
-    border-radius: 5px;
-    padding: 4px 8px;
-    background: #ffcfdb;
-    font-size: 12px;
-  }
-
-  .motivo,
-  .orientacao-bloqueio {
+  .motivo {
     font-size: 13px;
     line-height: 1.6;
     color: #70334c;
@@ -833,12 +896,6 @@
   .botao-excluir:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-  }
-
-  .dica-bloqueio {
-    color: #9c3650;
-    font-size: 13px;
-    font-weight: 700;
   }
 
   .fundo {

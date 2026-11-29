@@ -41,21 +41,6 @@ class AdminService:
     # Resenhas de todos os usuários para moderação (RN16). Só entram registros com nota
     @staticmethod
     def listarResenhas(db: Session, busca: str | None = None, obras_id: int | None = None,
-<<<<<<< HEAD
-                       usuarios_id: int | None = None, pagina: int = 1, limite: int = 20) -> list[UsuarioObra]:
-        pagina, limite = max(pagina, 1), min(max(limite, 1), 50)
-        consulta = (select(UsuarioObra)
-                    .options(joinedload(UsuarioObra.usuario), joinedload(UsuarioObra.obra))
-                    .where(UsuarioObra.nota.is_not(None))
-                    .order_by(UsuarioObra.data_publicacao.desc(), UsuarioObra.id.desc()))
-        if busca and busca.strip():
-            consulta = consulta.where(UsuarioObra.resenha.ilike(f"%{busca.strip()[:100]}%"))
-        if obras_id:
-            consulta = consulta.where(UsuarioObra.obras_id == obras_id)
-        if usuarios_id:
-            consulta = consulta.where(UsuarioObra.usuarios_id == usuarios_id)
-        return list(db.scalars(consulta.offset((pagina - 1) * limite).limit(limite)))
-=======
                        usuarios_id: int | None = None, situacao: str = "todas",
                        pagina: int = 1, limite: int = 20) -> tuple[list[UsuarioObra], int]:
         pagina, limite = max(pagina, 1), min(max(limite, 1), 50)
@@ -81,7 +66,6 @@ class AdminService:
             .order_by(UsuarioObra.data_publicacao.desc(), UsuarioObra.id.desc())
             .offset((pagina - 1) * limite).limit(limite)))
         return resenhas, total
->>>>>>> b542056b0d34c9d749ddb8d321367a341ed132c8
 
     # Bloquear não apaga: a resenha fica guardada e escondida, e pode ser liberada de novo (RN16)
     @staticmethod

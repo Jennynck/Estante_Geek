@@ -11,7 +11,12 @@
     requisicao
   } from '$lib/api.js';
 
-  const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
+  const TIPOS_FOTO = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+  ];
+
   const FOTO_MAX_BYTES = 2 * 1024 * 1024;
 
   let autenticado = $state(false);
@@ -23,6 +28,10 @@
   let instagram = $state('');
   let discord = $state('');
   let x = $state('');
+
+  // O backend continua utilizando perfil_publico.
+  // No formulário, o checkbox representa o contrário:
+  // marcado = perfil privado.
   let perfilPublico = $state(true);
 
   let salvando = $state(false);
@@ -66,6 +75,9 @@
     instagram = dados.instagram || '';
     discord = dados.discord || '';
     x = dados.x || '';
+
+    // Se o perfil for privado, perfil_publico será false.
+    // O checkbox ficará marcado automaticamente.
     perfilPublico = dados.perfil_publico !== false;
   }
 
@@ -95,6 +107,7 @@
 
   async function salvar(evento) {
     evento.preventDefault();
+
     if (salvando) return;
 
     erro = '';
@@ -110,6 +123,9 @@
           instagram: instagram.trim(),
           discord: discord.trim(),
           x: x.trim(),
+
+          // Envia o valor correto para o backend.
+          // Checkbox marcado = perfilPublico false.
           perfil_publico: perfilPublico
         }
       });
@@ -124,7 +140,10 @@
 
       avisarCabecalho();
     } catch (falha) {
-      mensagemTemporaria('erro', falha.message);
+      mensagemTemporaria(
+        'erro',
+        falha.message
+      );
     } finally {
       salvando = false;
     }
@@ -160,13 +179,24 @@
     enviandoFoto = true;
 
     try {
-      await enviarArquivo('/usuarios/me/foto', arquivo);
+      await enviarArquivo(
+        '/usuarios/me/foto',
+        arquivo
+      );
 
       versaoFoto += 1;
-      mensagemTemporaria('avisoFoto', 'Foto atualizada!');
+
+      mensagemTemporaria(
+        'avisoFoto',
+        'Foto atualizada!'
+      );
+
       avisarCabecalho();
     } catch (falha) {
-      mensagemTemporaria('erroFoto', falha.message);
+      mensagemTemporaria(
+        'erroFoto',
+        falha.message
+      );
     } finally {
       enviandoFoto = false;
     }
@@ -185,14 +215,24 @@
       });
 
       versaoFoto += 1;
-      mensagemTemporaria('avisoFoto', 'Foto removida.');
+
+      mensagemTemporaria(
+        'avisoFoto',
+        'Foto removida.'
+      );
+
       avisarCabecalho();
     } catch (falha) {
-      mensagemTemporaria('erroFoto', falha.message);
+      mensagemTemporaria(
+        'erroFoto',
+        falha.message
+      );
     } finally {
       enviandoFoto = false;
     }
   }
+
+  // EXCLUSÃO DA CONTA
 
   function iniciarExclusao() {
     senhaExclusao = '';
@@ -210,25 +250,36 @@
     modalExclusao = false;
   }
 
+  // A confirmação só aparece depois de digitar a senha.
   function prepararExclusao(evento) {
     evento.preventDefault();
 
-    if (!senhaExclusao.trim() || excluindo) return;
+    if (!senhaExclusao.trim() || excluindo) {
+      return;
+    }
 
     erroExclusao = '';
     modalExclusao = true;
   }
 
   function fecharModal() {
-    if (!excluindo) modalExclusao = false;
+    if (!excluindo) {
+      modalExclusao = false;
+    }
   }
 
   function aoTeclar(evento) {
-    if (evento.key === 'Escape') fecharModal();
+    if (evento.key === 'Escape') {
+      fecharModal();
+    }
   }
 
   async function excluirConta() {
-    if (excluindo || !senhaExclusao || !modalExclusao) {
+    if (
+      excluindo ||
+      !senhaExclusao ||
+      !modalExclusao
+    ) {
       return;
     }
 
@@ -238,17 +289,24 @@
     try {
       await requisicao('/usuarios/me', {
         metodo: 'DELETE',
-        dados: { senha: senhaExclusao }
+        dados: {
+          senha: senhaExclusao
+        }
       });
 
       apagarToken();
+
       senhaExclusao = '';
       modalExclusao = false;
 
       await goto('/cadastro');
     } catch (falha) {
       modalExclusao = false;
-      mensagemTemporaria('erroExclusao', falha.message);
+
+      mensagemTemporaria(
+        'erroExclusao',
+        falha.message
+      );
     } finally {
       excluindo = false;
     }
@@ -268,12 +326,16 @@
 <Cabecalho />
 
 <main class="cm-pagina estreita">
-  <p class="cm-subtitulo">✦ SUA CONTA ✦</p>
+  <p class="cm-subtitulo">
+    ✦ SUA CONTA ✦
+  </p>
 
-  <h1 class="cm-titulo">MEU PERFIL</h1>
+  <h1 class="cm-titulo">
+    MEU PERFIL
+  </h1>
 
   <p class="cm-descricao">
-    Edite seus dados, sua foto e a visibilidade da sua estante.
+    Edite seus dados, sua foto e a privacidade da sua estante.
   </p>
 
   {#if carregando}
@@ -285,7 +347,9 @@
     <div class="cm-estado">
       <h2>FAÇA LOGIN!</h2>
 
-      <p>Entre na sua conta para editar o seu perfil.</p>
+      <p>
+        Entre na sua conta para editar o seu perfil.
+      </p>
 
       <a class="cm-botao azul" href="/login">
         FAZER LOGIN
@@ -302,6 +366,8 @@
     </div>
 
   {:else}
+    <!-- FOTO DE PERFIL -->
+
     <section class="cm-painel">
       <h2>FOTO DE PERFIL</h2>
 
@@ -361,11 +427,15 @@
       {/if}
     </section>
 
+    <!-- DADOS DO PERFIL -->
+
     <form class="cm-painel" onsubmit={salvar}>
       <h2>DADOS DO PERFIL</h2>
 
       <div class="cm-campo">
-        <label for="conta-email">E-MAIL</label>
+        <label for="conta-email">
+          E-MAIL
+        </label>
 
         <input
           id="conta-email"
@@ -383,7 +453,9 @@
 
       <div class="cm-linha-campos">
         <div class="cm-campo">
-          <label for="conta-nome">NOME</label>
+          <label for="conta-nome">
+            NOME
+          </label>
 
           <input
             id="conta-nome"
@@ -391,6 +463,7 @@
             bind:value={nomeUsuario}
             maxlength="50"
             required
+            placeholder="Digite seu nome"
           />
         </div>
 
@@ -408,6 +481,8 @@
           />
         </div>
       </div>
+
+      <!-- CONTATOS EXTERNOS -->
 
       <div class="cm-linha-campos">
         <div class="cm-campo">
@@ -457,21 +532,29 @@
         </p>
       </div>
 
+      <!-- PRIVACIDADE DO PERFIL -->
+
       <label class="cm-check">
         <input
           type="checkbox"
-          bind:checked={perfilPublico}
+          checked={!perfilPublico}
+          onchange={(evento) => {
+            perfilPublico = !evento.currentTarget.checked;
+          }}
         />
 
         <span>
-          Perfil público
+          Perfil privado
 
           <small>
-            Outros leitores veem sua estante e seus contatos.
-            Com o perfil privado, só aparecem as obras em comum.
+            Ao ativar esta opção, sua estante e seus
+            contatos ficarão privados. Outros leitores
+            poderão visualizar apenas as obras em comum.
           </small>
         </span>
       </label>
+
+      <!-- MENSAGENS -->
 
       {#if aviso}
         <p class="cm-aviso ok" role="status">
@@ -490,14 +573,21 @@
         type="submit"
         disabled={salvando}
       >
-        ✦ {salvando ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'} ✦
+        ✦ {salvando
+          ? 'SALVANDO...'
+          : 'SALVAR ALTERAÇÕES'} ✦
       </button>
     </form>
+
+    <!-- EXCLUIR CONTA -->
 
     <section class="cm-painel perigo">
       <h2>EXCLUIR CONTA</h2>
 
-      <p class="cm-descricao" style="margin-bottom: 14px">
+      <p
+        class="cm-descricao"
+        style="margin-bottom: 14px"
+      >
         Isso apaga sua conta, sua estante, seus checklists
         e suas resenhas. Não dá para desfazer.
       </p>
@@ -510,6 +600,7 @@
         >
           🗑 EXCLUIR MINHA CONTA
         </button>
+
       {:else}
         <form onsubmit={prepararExclusao}>
           <div class="cm-campo">
@@ -557,6 +648,8 @@
   {/if}
 </main>
 
+<!-- MODAL DE CONFIRMAÇÃO DE EXCLUSÃO -->
+
 {#if modalExclusao}
   <div class="fundo-exclusao">
     <section
@@ -572,7 +665,9 @@
 
       <p id="texto-confirmar-exclusao">
         Sua conta, estante, checklists e resenhas serão
-        excluídos permanentemente. Esta ação não pode ser desfeita.
+        excluídos permanentemente.
+
+        Esta ação não pode ser desfeita.
       </p>
 
       <div class="botoes-exclusao">
@@ -605,6 +700,39 @@
     opacity: 0.55;
     cursor: wait;
   }
+
+  /* PRIVACIDADE DO PERFIL */
+
+  .cm-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .cm-check input {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    accent-color: #823cf2;
+    cursor: pointer;
+  }
+
+  .cm-check span {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 700;
+  }
+
+  .cm-check small {
+    color: #94879b;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  /* CONFIRMAÇÃO DE EXCLUSÃO */
 
   .fundo-exclusao {
     position: fixed;
@@ -646,5 +774,19 @@
 
   .botoes-exclusao .cm-botao {
     cursor: pointer;
+  }
+
+  @media (max-width: 560px) {
+    .janela-exclusao {
+      padding: 18px;
+    }
+
+    .botoes-exclusao {
+      flex-direction: column;
+    }
+
+    .botoes-exclusao button {
+      width: 100%;
+    }
   }
 </style>

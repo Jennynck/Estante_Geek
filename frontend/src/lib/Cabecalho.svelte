@@ -9,7 +9,17 @@
   let perfil = $state(null);
   let versaoFoto = $state(0);
 
+  let administrador = $derived(
+    autenticado && perfil?.is_admin === true
+  );
+
   async function carregarPerfil() {
+    if (!obterToken()) {
+      autenticado = false;
+      perfil = null;
+      return;
+    }
+
     try {
       perfil = await requisicao('/usuarios/me');
     } catch {
@@ -56,6 +66,7 @@
     apagarToken();
     autenticado = false;
     perfil = null;
+
     await goto('/login');
   }
 </script>
@@ -64,30 +75,43 @@
   <div class="topo-conteudo">
     <a
       class="logo"
-      href="/"
-      aria-label="Estante Geek — voltar ao catálogo"
+      href={administrador ? '/admin' : '/'}
+      aria-label="Estante Geek — página inicial"
     >
       <span>ESTANTE</span> GEEK
     </a>
 
     <nav class="menu" aria-label="Navegação principal">
-      <a href="/minha-estante">MINHA ESTANTE</a>
-      <a href="/comunidade">COMUNIDADE</a>
-
-      {#if autenticado && perfil?.is_admin}
+      {#if administrador}
+        <!-- ADMINISTRADOR: SOMENTE GESTÃO -->
         <a class="admin-link" href="/admin">
           PAINEL ADM
+        </a>
+
+      {:else if !autenticado || perfil}
+        <!-- USUÁRIOS COMUNS -->
+        <a href="/minha-estante">
+          MINHA ESTANTE
+        </a>
+
+        <a href="/comunidade">
+          COMUNIDADE
         </a>
       {/if}
     </nav>
 
     <div class="acoes">
       {#if autenticado}
+        <!--
+          O ADMINISTRADOR TAMBÉM TEM PERFIL.
+          O AVATAR CONTINUA DISPONÍVEL PARA TODOS
+          OS USUÁRIOS AUTENTICADOS.
+        -->
         <a
           class="perfil-link"
           href="/minha-conta"
-          aria-label="Meu perfil"
-          title="Meu perfil"
+          aria-label="Minha conta"
+          title="Minha conta"
         >
           <AvatarUsuario
             usuarioId="me"
@@ -104,6 +128,7 @@
         >
           SAIR
         </button>
+
       {:else}
         <a class="acao-azul" href="/login">
           LOGIN
@@ -136,7 +161,7 @@
   .logo {
     flex-shrink: 0;
     font: 32px/1 'Bangers', Impact, sans-serif;
-    letter-spacing: 0.5px;
+    letter-spacing: .5px;
     transform: skew(-7deg);
     text-shadow: 2px 3px #d7c9e6;
     white-space: nowrap;
@@ -171,6 +196,7 @@
     cursor: pointer;
   }
 
+  /* BOTÕES COM A MESMA COR */
   .menu a,
   .menu a.admin-link {
     background: #fffdf8;
@@ -208,6 +234,7 @@
     color: white;
   }
 
+  /* AVATAR DO PERFIL */
   .acoes a.perfil-link {
     min-height: 0;
     padding: 0;
@@ -219,7 +246,7 @@
 
   .perfil-link :global(.cm-avatar) {
     box-shadow: 2px 3px 0 #292033;
-    transition: transform 0.1s;
+    transition: transform .1s;
   }
 
   .perfil-link:hover :global(.cm-avatar),
