@@ -39,7 +39,9 @@ class CatalogoService:
         if not db.get(Obra, obras_id):
             raise HTTPException(404, "Obra não encontrada")
         registros = db.scalars(
-            select(UsuarioObra).options(joinedload(UsuarioObra.usuario))
+            select(UsuarioObra)
+            .options(joinedload(UsuarioObra.usuario))
+            .join(UsuarioObra.usuario)
             .where(UsuarioObra.obras_id == obras_id, UsuarioObra.nota.is_not(None),
                    UsuarioObra.resenha_bloqueada.is_(False), Usuario.usuario_bloqueado.is_(False))
             .order_by(UsuarioObra.data_publicacao.desc(), UsuarioObra.id.desc())).all()
@@ -150,6 +152,7 @@ class CatalogoService:
             .group_by(Volume.obras_id)).all())
         medias = {linha[0]: (linha[1], linha[2]) for linha in db.execute(
             select(UsuarioObra.obras_id, func.avg(UsuarioObra.nota), func.count(UsuarioObra.nota))
+            .join(UsuarioObra.usuario)
             .where(UsuarioObra.obras_id.in_(ids), UsuarioObra.nota.is_not(None),
                    UsuarioObra.resenha_bloqueada.is_(False), Usuario.usuario_bloqueado.is_(False))
             .group_by(UsuarioObra.obras_id)).all()}
