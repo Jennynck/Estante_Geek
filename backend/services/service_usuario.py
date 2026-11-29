@@ -240,7 +240,7 @@ class UsuarioService:
     @staticmethod
     def verPerfil(db: Session, usuarios_id: int, logado_id: int) -> UsuarioPublico:
         usuario = db.get(Usuario, usuarios_id)
-        if not usuario:
+        if not usuario or usuario.usuario_bloqueado:
             raise HTTPException(404, "Usuário não encontrado")
 
         mostrar_contatos = usuario.perfil_publico or usuario.id == logado_id
@@ -254,7 +254,7 @@ class UsuarioService:
     @staticmethod
     def buscarFoto(db: Session, usuarios_id: int) -> bytes:
         usuario = db.get(Usuario, usuarios_id)
-        if not usuario:
+        if not usuario or usuario.usuario_bloqueado:
             raise HTTPException(404, "Usuário não encontrado")
         if not usuario.foto:
             raise HTTPException(404, "Este usuário não tem foto de perfil")
