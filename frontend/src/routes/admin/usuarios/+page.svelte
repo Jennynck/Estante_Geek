@@ -14,8 +14,16 @@
   let aviso = $state('');
   let busca = $state('');
   let filtro = $state('');
+  let situacao = $state('todos');
   let pagina = $state(1);
   let usuarios = $state([]);
+  let visiveis = $derived(
+    usuarios.filter((usuario) =>
+      situacao === 'todos' ||
+      (situacao === 'ativos' && !usuario.usuario_bloqueado) ||
+      (situacao === 'bloqueados' && usuario.usuario_bloqueado)
+    )
+  );
   let detalhes = $state(null);
   let modal = $state(null);
   let temporizador;
@@ -71,6 +79,11 @@
     filtro = busca.trim();
     detalhes = null;
     await carregar();
+  }
+
+  function trocarSituacao(novaSituacao) {
+    situacao = novaSituacao;
+    detalhes = null;
   }
 
   async function trocarPagina(direcao) {
@@ -197,6 +210,39 @@
       >⌕ BUSCAR</button>
     </form>
 
+    <div class="filtros" role="group" aria-label="Filtrar usuários por situação">
+      <button
+        type="button"
+        class:ativo={situacao === 'todos'}
+        aria-pressed={situacao === 'todos'}
+        onclick={() => trocarSituacao('todos')}
+      >
+        TODOS
+      </button>
+
+      <button
+        type="button"
+        class:ativo={situacao === 'ativos'}
+        aria-pressed={situacao === 'ativos'}
+        onclick={() => trocarSituacao('ativos')}
+      >
+        ATIVOS
+      </button>
+
+      <button
+        type="button"
+        class:ativo={situacao === 'bloqueados'}
+        aria-pressed={situacao === 'bloqueados'}
+        onclick={() => trocarSituacao('bloqueados')}
+      >
+        BLOQUEADOS
+      </button>
+    </div>
+
+    <p class="nota-filtro">
+      O filtro de situação considera os usuários carregados nesta página.
+    </p>
+
     {#if erro}
       <p class="mensagem erro" role="alert">{erro}</p>
     {/if}
@@ -208,17 +254,17 @@
       <span>
         {carregando
           ? 'CARREGANDO...'
-          : `${usuarios.length} USUÁRIO(S) NESTA PÁGINA`}
+          : `${visiveis.length} USUÁRIO(S) NESTA PÁGINA`}
       </span>
       <span>PÁGINA {pagina}</span>
     </div>
 
-    {#if !carregando && usuarios.length === 0}
-      <p class="vazio">Nenhum usuário encontrado.</p>
+    {#if !carregando && visiveis.length === 0}
+      <p class="vazio">Nenhum usuário encontrado nesta página para o filtro selecionado.</p>
     {/if}
 
     <div class="lista">
-      {#each usuarios as usuario (usuario.id)}
+      {#each visiveis as usuario (usuario.id)}
         <article class="cartao">
           <div class="avatar">
             {usuario.nome_perfil?.slice(0, 2).toUpperCase() || 'EG'}
@@ -449,6 +495,36 @@
     min-width: 132px;
     font-size: 18px;
     padding: 12px 16px;
+  }
+
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 4px 0 10px;
+  }
+
+  .filtros button {
+    border: 2px solid #292033;
+    border-radius: 8px;
+    box-shadow: 3px 4px #292033;
+    padding: 10px 18px;
+    background: #fffaf5;
+    color: #292033;
+    font: 17px 'Bangers', Impact, sans-serif;
+    letter-spacing: .5px;
+    cursor: pointer;
+  }
+
+  .filtros button.ativo {
+    background: #8239ed;
+    color: #fff;
+  }
+
+  .nota-filtro {
+    margin: 0 0 24px;
+    color: #89768e;
+    font-size: 13px;
   }
 
   .resumo {

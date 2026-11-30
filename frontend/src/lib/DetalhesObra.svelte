@@ -567,16 +567,6 @@
           </p>
         {/if}
 
-        {#if obra.api_url}
-          <a
-            class="link-origem"
-            href={obra.api_url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            VER FONTE DA OBRA ↗
-          </a>
-        {/if}
       </div>
     </section>
 

@@ -1,3 +1,4 @@
+
 <script>
   import { onMount } from 'svelte';
   import Cabecalho from '$lib/Cabecalho.svelte';
@@ -10,6 +11,9 @@
   let autenticado = $state(false);
   let erro = $state('');
   let salvando = $state(null);
+  let marcandoTodos = $state(false);
+  let volumesProcessados = $state(0);
+  let totalParaMarcar = $state(0);
 
   const generosPTBR = {
     Action: 'Ação',
@@ -81,7 +85,7 @@
   }
 
   async function alterar(linha) {
-    if (salvando !== null) return;
+    if (salvando !== null || marcandoTodos) return;
 
     const volumeId = linha.volume.id;
     const novoValor = !linha.lido;
@@ -107,6 +111,65 @@
       erro = falha.message;
     } finally {
       salvando = null;
+    }
+  }
+
+  async function marcarTodosComoLidos() {
+    if (salvando !== null || marcandoTodos || !dados) return;
+
+    const pendentes = volumes.filter((linha) => !linha.lido);
+    if (!pendentes.length) return;
+
+    marcandoTodos = true;
+    volumesProcessados = 0;
+    totalParaMarcar = pendentes.length;
+    erro = '';
+
+    // A API atual salva um volume por vez. Limitamos as
+    // requisições simultâneas para não sobrecarregar o servidor.
+    let proximo = 0;
+    let falhas = 0;
+    let primeiraMensagem = '';
+
+    async function salvarProximo() {
+      while (proximo < pendentes.length) {
+        const linha = pendentes[proximo++];
+        const volumeId = linha.volume.id;
+
+        try {
+          const salvo = await requisicao(
+            `/estante/${encodeURIComponent(id)}/volumes/${volumeId}`,
+            {
+              metodo: 'PATCH',
+              dados: { lido: true }
+            }
+          );
+
+          atualizarLocal(volumeId, { lido: salvo?.lido ?? true });
+        } catch (falha) {
+          falhas += 1;
+          if (!primeiraMensagem) {
+            primeiraMensagem = falha?.message || 'Falha ao salvar o volume.';
+          }
+        } finally {
+          volumesProcessados += 1;
+        }
+      }
+    }
+
+    try {
+      await Promise.all(
+        Array.from(
+          { length: Math.min(4, pendentes.length) },
+          () => salvarProximo()
+        )
+      );
+
+      if (falhas) {
+        erro = `Não foi possível marcar ${falhas} volume(s). ${primeiraMensagem}`;
+      }
+    } finally {
+      marcandoTodos = false;
     }
   }
 
@@ -222,12 +285,23 @@
       </div>
     </section>
 
-    <!-- VOLUMES / EDIÇÕES -->
+    <!-- VOLUMES -->
 
     <div class="titulo-secao">
       <h2>{titulosSecao}</h2>
       <span class="linha"></span>
-      <small>CLIQUE NO NÚMERO PARA MARCAR COMO LIDO</small>
+      <button
+        type="button"
+        class="botao-todos"
+        disabled={marcandoTodos || salvando !== null || naoLidos === 0}
+        onclick={marcarTodosComoLidos}
+      >
+        {marcandoTodos
+          ? `MARCANDO... ${volumesProcessados}/${totalParaMarcar}`
+          : naoLidos === 0
+            ? '✓ TODOS OS VOLUMES LIDOS'
+            : '✓ MARCAR TODOS COMO LIDOS'}
+      </button>
     </div>
 
     {#if erro}
@@ -249,6 +323,7 @@
               linha.lido ? 'lido' : 'não lido'
             }. Clique para alternar.`}
             onclick={() => alterar(linha)}
+            disabled={marcandoTodos || salvando !== null}
           >
             <small>{rotulo}</small>
             <strong>{linha.volume.numero_volume}</strong>
@@ -257,6 +332,10 @@
         </li>
       {/each}
     </ul>
+
+    <p class="dica-checklist">
+      <small>CLIQUE NO NÚMERO PARA MARCAR COMO LIDO</small>
+    </p>
   {/if}
 </main>
 
@@ -499,6 +578,9 @@
     align-items: center;
     gap: 14px;
     margin: 34px 0 16px;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
   }
 
   .titulo-secao h2 {
@@ -508,16 +590,38 @@
   }
 
   .titulo-secao .linha {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     height: 2px;
     background: #e1d8df;
   }
 
-  .titulo-secao small {
+  .botao-todos {
+    flex-shrink: 0;
+    margin-left: auto;
+    padding: 9px 14px;
+    background: #7de7b3;
+    border: 3px solid #292033;
+    border-radius: 8px;
+    box-shadow: 4px 4px 0 #292033;
+    font: 17px 'Bangers', Impact, sans-serif;
+    cursor: pointer;
+  }
+
+  .botao-todos:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .dica-checklist {
+    margin: 21px 0 0;
+    text-align: center;
+  }
+
+  .dica-checklist small {
     color: #a398a8;
     font: 13px 'Bangers', Impact, sans-serif;
     letter-spacing: 0.5px;
-    text-align: right;
   }
 
   .grade-volumes {
@@ -554,8 +658,12 @@
     transition: transform 0.1s;
   }
 
-  .volume-botao:hover {
+  .volume-botao:hover:not(:disabled) {
     transform: translateY(-2px);
+  }
+
+  .volume-botao:disabled {
+    cursor: not-allowed;
   }
 
   .volume.lido .volume-botao {
@@ -645,8 +753,12 @@
       align-items: flex-start;
     }
 
-    .titulo-secao small {
-      display: none;
+    .titulo-secao {
+      flex-wrap: wrap;
+    }
+
+    .botao-todos {
+      width: 100%;
     }
 
     .grade-volumes {

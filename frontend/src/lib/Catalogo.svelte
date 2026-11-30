@@ -607,10 +607,6 @@
     </nav>
   {/if}
 
-  <p class="nota-rodape">
-    Detalhes e estante exigem login.
-    Mangás: Tenrai. HQs: Comic Vine.
-  </p>
 </main>
 
 <style>
