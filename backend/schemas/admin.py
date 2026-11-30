@@ -10,7 +10,6 @@ class ObraResumo(BaseModel):
     titulo: str
     tipo_obra: TipoObra
 
-# Resenha vista pelo administrador, com a obra e o autor
 class ResenhaModeracao(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int   # id do registro em usuarios_obras

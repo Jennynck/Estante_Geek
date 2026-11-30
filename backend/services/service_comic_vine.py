@@ -45,7 +45,7 @@ def get_json(caminho: str, params: dict) -> dict | None:
         raise ComicVineError(f"Erro do Comic Vine: {dados.get('error')}")
     return dados
 
-# A descrição do Comic Vine vem em HTML
+# a descrição do Comic Vine vem em HTML
 def limparHtml(texto: str | None) -> str | None:
     if not texto:
         return None
@@ -69,8 +69,7 @@ class ComicVineService:
 
     @staticmethod
     def buscarHqPorId(volume_id: int) -> ObraAPI | None:
-        # No Comic Vine, o id de um volume vem com o prefixo 4050-
-        dados = get_json(f"/volume/4050-{volume_id}/", {"field_list": CAMPOS})
+        dados = get_json(f"/volume/4050-{volume_id}/", {"field_list": CAMPOS}) # no Comic Vine, o id de um volume vem com o prefixo 4050-
         if not dados or not dados.get("results"):
             return None
         return ComicVineService._mapear(dados["results"])
@@ -80,7 +79,7 @@ class ComicVineService:
     def _mapear(item: dict) -> ObraAPI:
         imagem = item.get("image") or {}
         ano = str(item.get("start_year") or "")[:4]
-        data = date(int(ano), 1, 1) if ano.isdigit() and int(ano) > 0 else None  # só vem o ano
+        data = date(int(ano), 1, 1) if ano.isdigit() and int(ano) > 0 else None
         return ObraAPI(
             titulo=item["name"],
             sinopse=limparHtml(item.get("description")) or item.get("deck"),

@@ -91,13 +91,13 @@ class Volume(Base):
     )
 
 class Termo(Base):
-    """Termos inadequados, usados para filtrar resenhas (moderação)."""
+    """Termos inadequados, usados para filtrar resenhas"""
     __tablename__ = "termos"
     id: Mapped[int] = mapped_column(primary_key=True)
     termos_inadequados: Mapped[str] = mapped_column(String(100), unique=True)
 
 class SenhaAnterior(Base):
-    """Histórico de senhas (hash) já usadas pelo usuário, para impedir reutilização na redefinição."""
+    """Histórico de senhas já usadas pelo usuário, para impedir reutilização na redefinição"""
     __tablename__ = "senhas_anteriores"
     id: Mapped[int] = mapped_column(primary_key=True)
     senha: Mapped[str] = mapped_column(String(250))

@@ -13,7 +13,7 @@ obra_generos = Table(
     Column("generos_id", ForeignKey("generos.id", ondelete="CASCADE"), primary_key=True))
 
 class UsuarioObra(Base):
-    """Obra na estante do usuário (com status, nota e resenha)."""
+    """Obra na estante do usuário"""
     __tablename__ = "usuarios_obras"
     __table_args__ = (
         UniqueConstraint("usuarios_id", "obras_id", name="uq_usuarios_obras"),
