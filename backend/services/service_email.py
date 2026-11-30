@@ -6,7 +6,7 @@ class EmailError(Exception):
     """Erro ao enviar e-mail"""
 
 class EmailService:
-    # SMTP do Mailtrap. No sandbox o e-mail fica no inbox do Mailtrap e não chega ao destinatário real
+    # SMTP do Mailtrap
     @staticmethod
     def enviar(destino: str, assunto: str, texto: str, html: str | None = None) -> None:
         host = os.getenv("MAILTRAP_HOST")

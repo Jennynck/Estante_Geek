@@ -19,15 +19,13 @@ class ObraImportar(BaseModel):
     tipo_obra: TipoObra
     id_api: int = Field(gt=0)   # mal_id (Tenrai) ou id do volume (Comic Vine)
 
-# Obra no catálogo e na estante
 class ObraCatalogo(ObraResponse):
     editora: str | None = None
     generos: list[str] = []
     media_notas: float | None = None
     total_avaliacoes: int = 0
-    na_estante: bool = False   # se a obra já está na estante de quem consulta
+    na_estante: bool = False 
 
-# Tela de detalhes da obra
 class ObraDetalhe(ObraCatalogo):
     status: StatusLeitura | None = None
     volumes: list[VolumeResponse] = []

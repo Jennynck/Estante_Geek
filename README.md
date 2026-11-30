@@ -179,19 +179,16 @@ De forma geral, a aplicação é composta por:
 
 ## Primeiros passos
 
-1. Acesse http://localhost:5173/cadastro e crie uma conta.
-2. Abra o inbox do **Mailtrap** e copie o `token` do link de confirmação recebido (os e-mails ficam no sandbox do Mailtrap e não chegam ao e-mail real).
-3. Confirme o e-mail enviando o token para `POST /auth/confirmar-email` pela documentação da API, em http://localhost:8000/docs.
-4. Faça login em http://localhost:5173/login.
-5. Explore o catálogo, adicione obras à estante e marque os volumes lidos no checklist.
+1. Acesse http://localhost:5173/cadastro e preencha nome, nome de perfil, e-mail e senha (mínimo de 8 caracteres). Os contatos externos são opcionais.
+2. Após o cadastro, a tela de confirmação orienta você a verificar o e-mail informado. O sistema envia uma mensagem com um link para ativar a conta.
+3. Abra o inbox do **Mailtrap** (Email Testing > Inboxes). Como o projeto usa o sandbox, o e-mail **não chega à caixa de entrada real**.
+4. Abra a mensagem "Confirme seu e-mail - Estante Geek" e clique em **Confirmar meu e-mail**. O link leva à página `/confirmar-email`, que valida o token automaticamente e, em seguida, redireciona você para o login. O link vale por 24 horas.
+5. Faça login em http://localhost:5173/login com o e-mail e a senha cadastrados. Contas com e-mail não confirmado não conseguem entrar.
+6. Após o login, você será direcionado à **Minha Estante**. Explore o catálogo, adicione obras à estante e marque os volumes lidos no checklist.
 
----
-
-## 🔗 Repositório
-
-O código-fonte do Estante Geek está disponível no GitHub:
-
-[Jennynck/Estante_Geek](https://github.com/Jennynck/Estante_Geek)
+> **Esqueceu a senha?** Use o link "Esqueceu a senha?" na tela de login (`/esqueci-senha`). O link de redefinição também é enviado ao Mailtrap, vale por 1 hora e só pode ser usado uma vez.
+>
+> **Testando como administrador:** o administrador inicial é criado automaticamente na primeira execução, com as credenciais definidas no `.env` (`ADMIN_EMAIL`, `ADMIN_SENHA` e `ADMIN_NOME_PERFIL`). Ao fazer login com essa conta, você é direcionado ao painel administrativo (`/admin`).
 
 ---
 

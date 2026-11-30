@@ -17,12 +17,10 @@ TRANSICOES = {
     StatusLeitura.LIDO: {StatusLeitura.LENDO}   # releitura
 }
 
-# Progresso = volumes lidos / total de volumes
 def calcularProgresso(lidos: int, total: int) -> float:
     return round(lidos / total * 100, 1) if total else 0.0
 
 class EstanteService:
-    # Estante do usuário com o progresso de leitura de cada obra
     @staticmethod
     def listar(db: Session, usuario_id: int, obras_id: int | None = None) -> list[UsuarioObraResponse]:
         consulta = (select(UsuarioObra).where(UsuarioObra.usuarios_id == usuario_id)
@@ -52,7 +50,7 @@ class EstanteService:
                 volumes_lidos=volumes_lidos, progresso=calcularProgresso(volumes_lidos, obra.total_volumes)))
         return itens
 
-     # Estante de outro usuário: só perfis públicos (RN06). O próprio dono sempre pode ver
+     # Estante de outro usuário: só perfis públicos
     @staticmethod
     def listarDeOutro(db: Session, logado_id: int, usuarios_id: int) -> list[UsuarioObraResponse]:
         # Busca só as colunas necessárias, sem carregar a foto
@@ -65,22 +63,19 @@ class EstanteService:
 
         itens = EstanteService.listar(db, usuarios_id)
 
-        # O listar marca tudo como "na estante" de quem é dono da lista.
-        # Aqui o que importa é a estante de quem está consultando
+        # O listar marca tudo como "na estante" de quem é dono da lista
         if usuarios_id != logado_id:
             minhas = set(db.scalars(select(UsuarioObra.obras_id)
                                     .where(UsuarioObra.usuarios_id == logado_id)))
             for item in itens:
                 item.obra.na_estante = item.obra.id in minhas
-                # Resenha bloqueada pela moderação não aparece para outros usuários (RN16)
                 if item.resenha_bloqueada:
                     item.nota = None
                     item.resenha = None
                     item.resenha_bloqueada = False
         return itens
 
-    # A mesma obra não pode entrar duas vezes na estante (RN10)
-    # Cria também uma linha de checklist para cada volume da obra
+    # cria tambem uma linha de checklist para cada volume da obra
     @staticmethod
     def adicionar(db: Session, usuario_id: int, obras_id: int) -> UsuarioObraResponse:
         if not db.get(Obra, obras_id):
@@ -95,7 +90,6 @@ class EstanteService:
         db.commit()
         return EstanteService.listar(db, usuario_id, obras_id)[0]
 
-    # Cada obra tem um único status por usuário, o novo substitui o anterior (RN14)
     @staticmethod
     def atualizarStatus(db: Session, usuario_id: int, obras_id: int, status: StatusLeitura) -> UsuarioObraResponse:
         registro = EstanteService._buscarRegistro(db, usuario_id, obras_id)
@@ -105,7 +99,6 @@ class EstanteService:
         db.commit()
         return EstanteService.listar(db, usuario_id, obras_id)[0]
 
-    # Remove a obra da estante junto com o checklist dela (RF04)
     @staticmethod
     def remover(db: Session, usuario_id: int, obras_id: int) -> None:
         registro = EstanteService._buscarRegistro(db, usuario_id, obras_id)
@@ -115,7 +108,6 @@ class EstanteService:
         db.delete(registro)
         db.commit()
 
-    # Checklist: considera lidos só os volumes marcados e não lidos os demais
     @staticmethod
     def checklist(db: Session, usuario_id: int, obras_id: int) -> ChecklistObra:
         registro = EstanteService._buscarRegistro(db, usuario_id, obras_id)
@@ -134,7 +126,6 @@ class EstanteService:
             progresso=calcularProgresso(lidos, total),
             volumes=[UsuarioVolumeResponse.model_validate(l) for l in linhas])
 
-    # Marcar ou desmarcar o volume atualiza o checklist. O status segue as transições de RN07
     @staticmethod
     def atualizarVolume(db: Session, usuario_id: int, obras_id: int, volumes_id: int,
                          lido: bool | None) -> UsuarioVolume:
@@ -151,8 +142,6 @@ class EstanteService:
         db.commit()
         return linha
 
-    # Uma resenha por obra: enviar de novo atualiza a existente (RN13)
-    # Textos com termos da lista de palavras inadequadas são bloqueados (RN09)
     @staticmethod
     def salvarResenha(db: Session, usuario_id: int, obras_id: int, dados: ResenhaCreate) -> UsuarioObra:
         registro = EstanteService._buscarRegistro(db, usuario_id, obras_id)
@@ -185,7 +174,7 @@ class EstanteService:
             raise HTTPException(404, "Esta obra não está na estante")
         return registro
 
-    # Compara palavra inteira, ignorando maiúsculas e minúsculas
+    # compara palavra inteira ignorando maiusculas e minusculas
     @staticmethod
     def _temTermoInadequado(db: Session, texto: str) -> bool:
         return any(re.search(rf"\b{re.escape(termo)}\b", texto, re.IGNORECASE)

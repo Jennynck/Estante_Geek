@@ -11,7 +11,7 @@ from services.service_comic_vine import ComicVineError, ComicVineService
 from services.service_tenrai import TenraiError, TenraiService
 
 class CatalogoService:
-    # Catálogo com busca por nome e filtros de tipo e editora (RF03)
+    # Catálogo com filtros
     @staticmethod
     def listar(db: Session, busca: str | None = None, tipo: TipoObra | None = None,
                editora: str | None = None, pagina: int = 1, limite: int = 20) -> list[ObraCatalogo]:
@@ -23,7 +23,7 @@ class CatalogoService:
             raise HTTPException(502, str(erro))
         return CatalogoService.montar(db, obras)
 
-    # Detalhes da obra com os volumes (RF05)
+    # Detalhes da obra
     @staticmethod
     def detalhar(db: Session, obras_id: int) -> ObraDetalhe:
         obra = db.get(Obra, obras_id)
@@ -33,7 +33,7 @@ class CatalogoService:
         return ObraDetalhe(**catalogo.model_dump(),
                            volumes=[VolumeResponse.model_validate(v) for v in obra.volumes])
 
-    # Resenhas da obra com a media das notas (RF09 e RN19)
+    # Resenhas da obra 
     @staticmethod
     def resenhas(db: Session, obras_id: int) -> ResenhasObra:
         if not db.get(Obra, obras_id):
@@ -49,7 +49,7 @@ class CatalogoService:
         return ResenhasObra(media_notas=media, total_avaliacoes=len(registros),
                             resenhas=[ResenhaResponse.model_validate(r) for r in registros])
 
-    # Só consulta as APIs quando o banco não tem nada para a busca (RNF08)
+    # só consulta as APIs quando o banco não tem nada para a busca
     @staticmethod
     def buscar(db: Session, busca: str | None, tipo: TipoObra | None, editora: str | None,
                pagina: int, limite: int) -> list[Obra]:
@@ -71,7 +71,7 @@ class CatalogoService:
             consulta = consulta.where(Obra.editora.has(Editora.nome.ilike(f"%{editora}%")))
         return list(db.scalars(consulta.offset((pagina - 1) * limite).limit(limite)))
 
-    # mangas vem do Tenrai (RNF05) e HQs do Comic Vine (RNF06). Se uma API falhar, o erro sobe para listar
+    # Se uma API falhar, o erro sobe para listar
     @staticmethod
     def _importar(db: Session, busca: str, tipo: TipoObra | None, pagina: int, limite: int) -> None:
         if tipo in (None, TipoObra.MANGA):
@@ -83,7 +83,7 @@ class CatalogoService:
                 CatalogoService.salvar(db, obra_api)
             db.commit()
 
-    # importa uma obra especifica pelo id da API (RNF07 e RNF08)
+    # importa uma obra especifica pelo id da API
     @staticmethod
     def importarPorIdApi(db: Session, tipo_obra: TipoObra, id_api: int) -> ObraDetalhe:
         obra = CatalogoService._buscarPorIdApi(db, tipo_obra, id_api)
@@ -101,7 +101,6 @@ class CatalogoService:
             db.commit()
         return CatalogoService.detalhar(db, obra.id)
 
-    # O id da API está dentro da api_url salva
     @staticmethod
     def _buscarPorIdApi(db: Session, tipo_obra: TipoObra, id_api: int) -> Obra | None:
         if tipo_obra == TipoObra.MANGA:
@@ -111,7 +110,7 @@ class CatalogoService:
             filtro = Obra.api_url.like(f"%/4050-{id_api}/")
         return db.scalar(select(Obra).where(Obra.tipo_obra == tipo_obra, filtro))
 
-    # Guarda a obra no banco (RNF07). Obras já salvas (mesma api_url) são reaproveitadas
+    # obras já salvas são reaproveitadas
     @staticmethod
     def salvar(db: Session, obra_api: ObraAPI) -> Obra:
         obra = db.scalar(select(Obra).where(Obra.api_url == obra_api.api_url))
@@ -125,15 +124,14 @@ class CatalogoService:
 
         generos = [db.scalar(select(Genero).where(Genero.categoria == nome)) or Genero(categoria=nome)
                    for nome in set(obra_api.generos)]
-        # Quando a API não informa o total (one-shots ou obras sem contagem), a obra ganha 1 volume
-        # para que o checklist e o progresso continuem funcionando
+        # quando a API não informa o total (one-shots ou obras sem contagem) a obra ganha 1 volume
         total_volumes = obra_api.total_volumes or 1
 
         obra = Obra(
             titulo=obra_api.titulo, sinopse=obra_api.sinopse, capa_url=obra_api.capa_url,
             tipo_obra=obra_api.tipo_obra, api_url=obra_api.api_url,
             editora=editora, generos=generos,
-            # As APIs só informam quantos volumes existem, então eles são numerados de 1 até o total
+            # APIs só informam quantos volumes existem então eles são numerados de 1 até o total
             volumes=[Volume(numero_volume=n, titulo_volume=f"Volume {n}", capa_url=obra_api.capa_url)
                      for n in range(1, total_volumes + 1)],
         )
@@ -143,7 +141,7 @@ class CatalogoService:
         db.flush()   # grava já a editora e os gêneros novos para a próxima obra reaproveitar
         return obra
 
-    # Converte as obras do banco para o formato devolvido pela API, com total de volumes e média das notas
+    # Converte as obras do banco para o formato devolvido pela API
     @staticmethod
     def montar(db: Session, obras: list[Obra]) -> list[ObraCatalogo]:
         ids = [o.id for o in obras]

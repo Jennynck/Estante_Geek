@@ -100,9 +100,28 @@
 
   async function abrirDetalhes(usuario) {
     if (detalhes?.id === usuario.id) {
+  async function abrirDetalhes(usuario) {
+    if (detalhes?.id === usuario.id) {
       detalhes = null;
       return;
     }
+
+    // Mostra os dados que já vieram na lista imediatamente.
+    // Assim o botão funciona mesmo se a rota de detalhes
+    // individuais não estiver disponível no backend.
+    detalhes = { ...usuario };
+    erro = '';
+
+    try {
+      const completos = await requisicao(`/admin/usuarios/${usuario.id}`);
+
+      // Evita exibir o resultado se outro usuário foi
+      // selecionado enquanto a consulta era realizada.
+      if (detalhes?.id === usuario.id && completos) {
+        detalhes = { ...usuario, ...completos };
+      }
+    } catch {
+      // Conserva os dados da lista caso a consulta falhe.
 
     // Mostra os dados que já vieram na lista imediatamente.
     // Assim o botão funciona mesmo se a rota de detalhes
@@ -294,6 +313,7 @@
               class="botao detalhes"
               type="button"
               onclick={() => abrirDetalhes(usuario)}
+              onclick={() => abrirDetalhes(usuario)}
             >
               DETALHES
             </button>
@@ -314,6 +334,20 @@
           </div>
         </article>
 
+        {#if detalhes?.id === usuario.id}
+          <section
+            class="painel-detalhes"
+            aria-label="Detalhes do usuário"
+          >
+            <div class="cabeca-detalhes">
+              <h2>DETALHES DA CONTA</h2>
+              <button
+                type="button"
+                class="fechar"
+                onclick={() => detalhes = null}
+                aria-label="Fechar detalhes"
+              >×</button>
+            </div>
         {#if detalhes?.id === usuario.id}
           <section
             class="painel-detalhes"
@@ -373,6 +407,50 @@
         {/if}
       {/each}
     </div>
+            <dl>
+              <div>
+                <dt>Nome de perfil</dt>
+                <dd>{detalhes.nome_perfil}</dd>
+              </div>
+              <div>
+                <dt>Nome</dt>
+                <dd>{detalhes.nome_usuario ?? "Não informado"}</dd>
+              </div>
+              <div>
+                <dt>E-mail</dt>
+                <dd>{detalhes.email}</dd>
+              </div>
+              <div>
+                <dt>Perfil</dt>
+                <dd>
+                  {detalhes.perfil_publico == null
+                    ? 'Não informado'
+                    : detalhes.perfil_publico
+                      ? 'Público'
+                      : 'Privado'}
+                </dd>
+              </div>
+              <div>
+                <dt>Situação</dt>
+                <dd>
+                  {detalhes.usuario_bloqueado
+                    ? 'Bloqueado'
+                    : 'Ativo'}
+                </dd>
+              </div>
+              <div>
+                <dt>Permissão</dt>
+                <dd>
+                  {detalhes.is_admin
+                    ? 'Administrador'
+                    : 'Usuário comum'}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        {/if}
+      {/each}
+    </div>
 
     <nav class="paginacao" aria-label="Paginação de usuários">
       <button
@@ -381,7 +459,9 @@
         disabled={carregando || pagina === 1}
       >← ANTERIOR</button>
 
+
       <span>PÁGINA {pagina}</span>
+
 
       <button
         type="button"
@@ -403,10 +483,12 @@
     >
       <h2 id="titulo-modal">CONFIRMAR AÇÃO</h2>
 
+
       <p id="texto-modal">
         Deseja realmente {modal.acao} a conta de
         <strong>{modal.usuario.nome_perfil}</strong>?
       </p>
+
 
       <div class="acoes-modal">
         <button
@@ -414,6 +496,7 @@
           onclick={fecharModal}
           disabled={processando}
         >CANCELAR</button>
+
 
         <button
           type="button"
@@ -436,6 +519,7 @@
     color: #292033;
   }
 
+
   .voltar {
     display: inline-block;
     color: #813bea;
@@ -443,6 +527,7 @@
     font-size: 13px;
     line-height: 1.4;
   }
+
 
   .sobretitulo {
     margin: 24px 0 10px;
@@ -453,12 +538,14 @@
     letter-spacing: .6px;
   }
 
+
   h1, h2, .cartao strong, .tag, .resumo,
   .botao, .botao-busca, .paginacao,
   .acoes-modal button {
     font-family: 'Bangers', Impact, sans-serif;
     letter-spacing: .5px;
   }
+
 
   h1 {
     font-size: clamp(36px, 5vw, 64px);
@@ -468,12 +555,14 @@
     margin: 0 0 30px;
   }
 
+
   .busca {
     display: flex;
     gap: 14px;
     margin-bottom: 24px;
     align-items: stretch;
   }
+
 
   .busca input {
     flex: 1;
@@ -485,6 +574,7 @@
     padding: 14px 18px;
     font: inherit;
   }
+
 
   .botao-busca {
     border: 2px solid #292033;
@@ -536,10 +626,12 @@
     margin: 13px 0;
   }
 
+
   .lista {
     display: grid;
     gap: 16px;
   }
+
 
   .cartao {
     display: flex;
@@ -551,6 +643,7 @@
     box-shadow: 5px 6px #292033;
     padding: 17px 20px;
   }
+
 
   .avatar {
     display: grid;
@@ -564,6 +657,7 @@
     font: 21px 'Bangers', Impact, sans-serif;
   }
 
+
   .dados {
     min-width: 0;
     flex: 1;
@@ -571,9 +665,11 @@
     gap: 3px;
   }
 
+
   .dados strong {
     font-size: 26px;
   }
+
 
   .email {
     font-size: 13px;
@@ -581,12 +677,14 @@
     overflow-wrap: anywhere;
   }
 
+
   .etiquetas {
     display: flex;
     flex-wrap: wrap;
     gap: 7px;
     margin-top: 3px;
   }
+
 
   .tag {
     background: #c4ffec;
@@ -604,11 +702,21 @@
     background: #ffb9c7;
   }
 
+
+  .tag.admin {
+    background: #ffdc12;
+  }
+
+  .tag.bloqueada {
+    background: #ffb9c7;
+  }
+
   .acoes {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
   }
+
 
   .botao {
     border: 2px solid #292033;
@@ -622,20 +730,28 @@
     background: #04bff2;
   }
 
+
+  .detalhes {
+    background: #04bff2;
+  }
+
   .bloquear {
     background: #ff416b;
     color: #fff;
   }
+
 
   .bloquear.desbloquear {
     background: #7de7b3;
     color: #292033;
   }
 
+
   button:disabled {
     opacity: .55;
     cursor: not-allowed;
   }
+
 
   .painel-detalhes {
     border: 3px solid #292033;
@@ -646,6 +762,7 @@
     margin-top: 27px;
   }
 
+
   .cabeca-detalhes {
     display: flex;
     justify-content: space-between;
@@ -653,12 +770,14 @@
     gap: 15px;
   }
 
+
   .cabeca-detalhes h2 {
     color: #8239ed;
     font-size: 32px;
     line-height: 1.2;
     margin: 0;
   }
+
 
   .fechar {
     background: #ffdc12;
@@ -669,11 +788,13 @@
     height: 45px;
   }
 
+
   dl {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px 16px;
   }
+
 
   dl div {
     border-bottom: 1px solid #e5d8e6;
@@ -681,16 +802,19 @@
     min-width: 0;
   }
 
+
   dt {
     font-size: 13px;
     color: #796080;
     font-weight: 700;
   }
 
+
   dd {
     margin: 5px 0 0;
     overflow-wrap: anywhere;
   }
+
 
   .paginacao {
     display: flex;
@@ -701,6 +825,7 @@
     margin-top: 33px;
   }
 
+
   .paginacao button {
     background: #ffdc12;
     border: 2px solid #292033;
@@ -709,6 +834,7 @@
     padding: 9px 15px;
     font: 17px 'Bangers', Impact, sans-serif;
   }
+
 
   .mensagem {
     padding: 13px 16px;
@@ -725,11 +851,21 @@
     background: #d5fff0;
   }
 
+
+  .erro {
+    background: #ffe0e8;
+  }
+
+  .sucesso {
+    background: #d5fff0;
+  }
+
   .vazio {
     border: 2px dashed #9e8ba1;
     padding: 22px;
     border-radius: 9px;
   }
+
 
   .fundo-modal {
     position: fixed;
@@ -741,6 +877,7 @@
     padding: 18px;
   }
 
+
   .janela {
     width: min(100%, 490px);
     background: #fffaf4;
@@ -751,6 +888,7 @@
     padding: 25px;
   }
 
+
   .janela h2 {
     color: #8239ed;
     font-size: 31px;
@@ -758,10 +896,12 @@
     margin: 0 0 13px;
   }
 
+
   .janela p {
     line-height: 1.6;
     margin: 0 0 23px;
   }
+
 
   .acoes-modal {
     display: flex;
@@ -769,6 +909,7 @@
     justify-content: flex-end;
     gap: 12px;
   }
+
 
   .acoes-modal button {
     font-size: 18px;
@@ -779,10 +920,12 @@
     background: #fffaf4;
   }
 
+
   .acoes-modal .confirmar {
     background: #ff416b;
     color: white;
   }
+
 
   .oculto {
     position: absolute;
@@ -793,7 +936,31 @@
     white-space: nowrap;
   }
 
+
   @media (max-width: 700px) {
+    .cartao {
+      flex-wrap: wrap;
+    }
+
+    .acoes {
+      width: 100%;
+    }
+
+    .busca {
+      flex-direction: column;
+    }
+
+    .botao-busca {
+      min-height: 49px;
+    }
+
+    dl {
+      grid-template-columns: 1fr;
+    }
+
+    .admin-pagina {
+      padding: 23px 13px 60px;
+    }
     .cartao {
       flex-wrap: wrap;
     }

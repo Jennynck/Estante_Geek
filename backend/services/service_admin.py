@@ -8,13 +8,12 @@ from schemas.usuario import UsuarioUpdate
 from services.service_usuario import UsuarioService
 
 class AdminService:
-    # Só o administrador gerencia a lista de palavras inadequadas (RN17)
     @staticmethod
     def listarTermos(db: Session) -> list[Termo]:
         return list(db.scalars(select(Termo).order_by(Termo.termos_inadequados)))
 
-    # O filtro das resenhas ignora maiúsculas, então o termo é salvo em minúsculas
-    # e a repetição é checada sem diferenciar maiúsculas de minúsculas
+    # O filtro das resenhas ignora maiuculas, então o termo é salvo em minusculas
+    # e a repetição é checada sem diferenciar
     @staticmethod
     def adicionarTermo(db: Session, dados: TermoCreate) -> Termo:
         texto = dados.termos_inadequados.strip().lower()

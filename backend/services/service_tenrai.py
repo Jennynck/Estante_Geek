@@ -6,7 +6,7 @@ from models.base import TipoObra
 from schemas.obra_api import ObraAPI
 
 BASE_URL = (os.getenv("TENRAI_BASE_URL") or "https://api.tenrai.org/v1").strip(" \"'")
-INTERVALO = 0.5   # pausa entre requisições, para não sobrecarregar a API gratuita
+INTERVALO = 0.5   # pausa entre requisições para não sobrecarregar a API
 
 _client = httpx.Client(base_url=BASE_URL, timeout=10)
 

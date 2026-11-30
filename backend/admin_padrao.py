@@ -16,11 +16,8 @@ def criarAdminPadrao() -> None:
 
     db = SessionLocal()
     try:
-        # se já existe algum administrador, não faz nada
         if db.scalar(select(Usuario.id).where(Usuario.is_admin.is_(True)).limit(1)):
             return
-
-        # caso o e-mail ou o nome de perfil já estejam em uso
         em_uso = db.scalar(select(Usuario.id).where(
             (Usuario.email == email.lower()) | (Usuario.nome_perfil == nome_perfil)))
         if em_uso:

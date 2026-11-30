@@ -25,7 +25,7 @@ from services.service_usuario import FOTO_MAX_BYTES, UsuarioService, UsuarioUpda
 from services.service_afinidade import AfinidadeService
 from services.service_admin import AdminService
 
-# Cria as tabelas no banco caso não existam
+# Cria as tabelas no banco
 Base.metadata.create_all(bind=engine)
 criarAdminPadrao()
 app = FastAPI(title="Estante Geek")

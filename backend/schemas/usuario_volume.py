@@ -11,11 +11,10 @@ class UsuarioVolumeResponse(BaseModel):
     volume: VolumeResponse
     lido: bool
 
-# Checklist e progresso da obra
 class ChecklistObra(BaseModel):
     obra: ObraCatalogo
-    status: StatusLeitura   # status da obra na estante
+    status: StatusLeitura
     total_volumes: int
-    lidos: int           # volumes com status Lido
-    progresso: float     # lidos / total_volumes * 100
+    lidos: int
+    progresso: float
     volumes: list[UsuarioVolumeResponse] = []
